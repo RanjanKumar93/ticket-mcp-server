@@ -31,7 +31,7 @@ class PATTokenVerifier(TokenVerifier):
         self._cache: Dict[str, CachedSession] = {}
 
     async def login_upstream(self, username: str, password: str) -> CachedSession:
-        async with httpx.AsyncClient(timeout=15.0) as client:
+        async with httpx.AsyncClient(timeout=60.0) as client:
             resp = await client.post(
                 f"{self.base_url}/auth/login",
                 headers={"X-API-Key": self.service_api_key},

@@ -1,7 +1,7 @@
 import httpx
 import uvicorn
 from fastmcp import FastMCP
-from fastmcp.server.openapi import RouteMap, RouteType
+from fastmcp.server.openapi import MCPType, RouteMap
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -12,7 +12,7 @@ from crypto_store import CredentialStore, generate_pat
 
 
 def fetch_openapi_spec(base_url: str) -> dict:
-    resp = httpx.get(f"{base_url}/openapi.json", timeout=15.0)
+    resp = httpx.get(f"{base_url}/openapi.json", timeout=60.0)
     resp.raise_for_status()
     return resp.json()
 
@@ -29,14 +29,14 @@ def build_mcp_server() -> FastMCP:
     upstream_client = httpx.AsyncClient(
         base_url=settings.UPSTREAM_BASE_URL,
         auth=BearerForwardingAuth(settings.UPSTREAM_SERVICE_API_KEY),
-        timeout=15.0,
+        timeout=60.0,
     )
 
     # Exclude /health and /auth/login from MCP tools (LLMs never log in with passwords)
     route_maps = [
-        RouteMap(methods=["GET"], pattern=r"^/health$", route_type=RouteType.EXCLUDE),
-        RouteMap(methods=["POST"], pattern=r"^/auth/login$", route_type=RouteType.EXCLUDE),
-        RouteMap(route_type=RouteType.TOOL),
+        RouteMap(methods=["GET"], pattern=r"^/health$", mcp_type=MCPType.EXCLUDE),
+        RouteMap(methods=["POST"], pattern=r"^/auth/login$", mcp_type=MCPType.EXCLUDE),
+        RouteMap(mcp_type=MCPType.TOOL),
     ]
 
     mcp = FastMCP.from_openapi(
@@ -106,7 +106,7 @@ def create_app():
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
